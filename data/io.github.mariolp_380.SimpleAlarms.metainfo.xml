@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.simplealarms.SimpleAlarms</id>
+  <id>io.github.mariolp_380.SimpleAlarms</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
   <name>Simple Alarms</name>
+
+  <developer id="io.github.mariolp_380">
+    <name>Mario Pontes</name>
+  </developer>
+
+  <url type="homepage">https://github.com/mariolp-380/simple-alarms</url>
+  <url type="bugtracker">https://github.com/mariolp-380/simple-alarms/issues</url>
+  <url type="vcs-browser">https://github.com/mariolp-380/simple-alarms</url>
+
 
   <summary>Simple native alarm clock</summary>
   <summary xml:lang="pt_BR">Despertador simples e nativo</summary>
@@ -22,7 +31,7 @@
   </description>
 
   <launchable type="desktop-id">
-    io.github.simplealarms.SimpleAlarms.desktop
+    io.github.mariolp_380.SimpleAlarms.desktop
   </launchable>
 
   <releases>

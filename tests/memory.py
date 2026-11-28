@@ -4,7 +4,7 @@
 from pathlib import Path
 
 apps = {
-    "Simple Alarms": "io.github.simplealarms.SimpleAlarms",
+    "Simple Alarms": "io.github.mariolp_380.SimpleAlarms",
     "Clockenstein": "org.x.clockenstein.Clocks.Experimental"
 }
 

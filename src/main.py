@@ -18,7 +18,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Gtk, Adw, Gio, GLib
 
-APP_ID = "io.github.simplealarms.SimpleAlarms"
+APP_ID = "io.github.mariolp_380.SimpleAlarms"
 VERSION = "0.7.0"
 
 try:
