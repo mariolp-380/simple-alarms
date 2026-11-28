@@ -83,20 +83,13 @@ class AlarmsWindow(Adw.ApplicationWindow):
             )
         )
 
-        calendar_scroll = Gtk.ScrolledWindow()
-        calendar_scroll.set_policy(
-            Gtk.PolicyType.NEVER,
-            Gtk.PolicyType.AUTOMATIC
-        )
-
         calendar_clamp = Adw.Clamp()
         calendar_clamp.set_maximum_size(560)
+        calendar_clamp.set_vexpand(True)
         calendar_clamp.set_child(self.calendar_view)
 
-        calendar_scroll.set_child(calendar_clamp)
-
         self.view_stack.add_titled_with_icon(
-            calendar_scroll,
+            calendar_clamp,
             "calendar",
             "Calendário",
             "x-office-calendar-symbolic"

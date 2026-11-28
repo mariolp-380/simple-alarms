@@ -143,7 +143,18 @@ class CalendarView(Gtk.Box):
         )
         self.agenda.add_css_class("boxed-list")
 
-        self.append(self.agenda)
+        agenda_scroll = Gtk.ScrolledWindow()
+
+        agenda_scroll.set_policy(
+            Gtk.PolicyType.NEVER,
+            Gtk.PolicyType.AUTOMATIC
+        )
+
+        agenda_scroll.set_vexpand(True)
+        agenda_scroll.set_min_content_height(100)
+        agenda_scroll.set_child(self.agenda)
+
+        self.append(agenda_scroll)
 
         self.refresh()
 
