@@ -32,7 +32,9 @@ SHORT_DAYS = (
 class CalendarView(Gtk.Box):
 
     def __init__(self, get_alarms,
-                 on_edit, on_add):
+                 on_edit, on_add,
+                 initial_mode="month",
+                 on_mode_changed=None):
 
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL,
@@ -42,7 +44,15 @@ class CalendarView(Gtk.Box):
         self.get_alarms = get_alarms
         self.on_edit = on_edit
         self.on_add = on_add
-        self.mode = "month"
+        self.mode = (
+            initial_mode
+            if initial_mode in (
+                "month", "week", "three", "day"
+            )
+            else "month"
+        )
+
+        self.on_mode_changed = on_mode_changed
 
         self.selected_date = datetime.date.today()
 
@@ -169,6 +179,10 @@ class CalendarView(Gtk.Box):
     def change_mode(self, button, mode):
         if button.get_active():
             self.mode = mode
+
+            if self.on_mode_changed is not None:
+                self.on_mode_changed(mode)
+
             self.refresh()
 
     def move_month(self, button, offset):

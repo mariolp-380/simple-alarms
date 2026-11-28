@@ -10,6 +10,7 @@ DEFAULTS = {
     "show_tray": True,
     "autostart": False,
     "start_hidden": False,
+    "calendar_mode": "month",
 }
 
 
@@ -40,8 +41,16 @@ def load_settings():
 
             if isinstance(data, dict):
                 for key in DEFAULTS:
-                    if isinstance(data.get(key), bool):
-                        settings[key] = data[key]
+                    value = data.get(key)
+
+                    if key == "calendar_mode":
+                        if value in (
+                            "month", "week", "three", "day"
+                        ):
+                            settings[key] = value
+
+                    elif isinstance(value, bool):
+                        settings[key] = value
 
     except (OSError, ValueError) as error:
         print(f"Erro ao carregar preferências: {error}")

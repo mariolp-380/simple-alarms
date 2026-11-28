@@ -80,7 +80,11 @@ class AlarmsWindow(Adw.ApplicationWindow):
             on_edit=self.open_editor,
             on_add=lambda date: self.open_editor(
                 selected_date=date
-            )
+            ),
+            initial_mode=application.settings.get(
+                "calendar_mode", "month"
+            ),
+            on_mode_changed=self.save_calendar_mode
         )
 
         calendar_clamp = Adw.Clamp()
@@ -627,6 +631,20 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
         self.refresh_alarms()
         return True
+
+    def save_calendar_mode(self, mode):
+        app = self.get_application()
+        previous = app.settings.get(
+            "calendar_mode", "month"
+        )
+
+        app.settings["calendar_mode"] = mode
+
+        try:
+            save_settings(app.settings)
+        except OSError as error:
+            app.settings["calendar_mode"] = previous
+            print(f"Erro ao salvar modo do calendário: {error}")
 
     def open_editor(self, alarm=None, selected_date=None):
         editor = AlarmEditor(
