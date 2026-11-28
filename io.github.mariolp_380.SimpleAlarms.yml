@@ -26,6 +26,7 @@ modules:
       - install -Dm644 sounds/CREDITS.txt /app/share/simple-alarms/sounds/CREDITS.txt
       - install -Dm644 data/io.github.mariolp_380.SimpleAlarms.desktop /app/share/applications/io.github.mariolp_380.SimpleAlarms.desktop
       - install -Dm644 data/io.github.mariolp_380.SimpleAlarms.svg /app/share/icons/hicolor/scalable/apps/io.github.mariolp_380.SimpleAlarms.svg
+      - install -Dm644 data/icons/hicolor/symbolic/apps/simple-alarms-tomato-symbolic.svg /app/share/icons/hicolor/symbolic/apps/simple-alarms-tomato-symbolic.svg
       - install -Dm644 data/io.github.mariolp_380.SimpleAlarms.metainfo.xml /app/share/metainfo/io.github.mariolp_380.SimpleAlarms.metainfo.xml
     sources:
       - type: dir

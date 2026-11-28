@@ -6,6 +6,7 @@
 import datetime
 import locale
 import sys
+from pathlib import Path
 
 from storage import load_alarms, save_alarms
 from editor import AlarmEditor
@@ -107,7 +108,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
             self.pomodoro,
             "pomodoro",
             "Pomodoro",
-            "timer-symbolic"
+            "simple-alarms-tomato-symbolic"
         )
 
         switcher = Adw.ViewSwitcher()
@@ -755,6 +756,19 @@ class SimpleAlarms(Adw.Application):
         """)
 
         from gi.repository import Gdk
+
+        icon_theme = Gtk.IconTheme.get_for_display(
+            Gdk.Display.get_default()
+        )
+
+        icon_paths = (
+            Path(__file__).resolve().parent.parent / "data" / "icons",
+            Path("/app/share/icons"),
+        )
+
+        for icon_path in icon_paths:
+            if icon_path.is_dir():
+                icon_theme.add_search_path(str(icon_path))
 
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(),
