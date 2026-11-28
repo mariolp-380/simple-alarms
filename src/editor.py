@@ -8,12 +8,14 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw
+from gi.repository import Gtk, Adw, GLib
+from colors import COLORS, normalize_color
 
 
 class AlarmEditor(Adw.Dialog):
 
-    def __init__(self, alarm, on_save, on_delete):
+    def __init__(self, alarm, on_save, on_delete,
+                 selected_date=None):
         super().__init__()
 
         self.alarm = alarm
@@ -24,7 +26,7 @@ class AlarmEditor(Adw.Dialog):
             "Editar alarme" if alarm else "Novo alarme"
         )
         self.set_content_width(400)
-        self.set_content_height(480)
+        self.set_content_height(650)
 
         now = datetime.datetime.now()
         values = alarm or {}
@@ -161,6 +163,113 @@ class AlarmEditor(Adw.Dialog):
 
         content.append(general)
 
+        # Seletor visual de cores.
+        self.selected_color = normalize_color(
+            values.get("color")
+        )
+
+        color_group = Adw.PreferencesGroup(
+            title="Cor do alarme"
+        )
+
+        color_box = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=6
+        )
+        color_box.set_homogeneous(True)
+
+        self.color_buttons = {}
+        previous = None
+
+        for key, (name, hexadecimal) in COLORS.items():
+            button = Gtk.ToggleButton()
+            button.add_css_class("circular")
+            button.set_tooltip_text(name)
+
+            if previous is not None:
+                button.set_group(previous)
+
+            previous = button
+
+            dot = Gtk.Label()
+            dot.set_markup(
+                f'<span foreground="{hexadecimal}" '
+                f'size="xx-large">●</span>'
+            )
+
+            button.set_child(dot)
+            button.set_active(
+                key == self.selected_color
+            )
+
+            button.connect(
+                "toggled", self.on_color_changed, key
+            )
+
+            self.color_buttons[key] = button
+            color_box.append(button)
+
+        color_group.add(color_box)
+
+        self.color_label = Gtk.Label(
+            label=COLORS[self.selected_color][0]
+        )
+        self.color_label.add_css_class("dim-label")
+        color_group.add(self.color_label)
+
+        content.append(color_group)
+
+        # Agendamento por data específica.
+        date_group = Adw.PreferencesGroup(
+            title="Agendamento"
+        )
+
+        self.date_switch = Adw.SwitchRow(
+            title="Data específica",
+            subtitle="Tocar uma única vez na data escolhida"
+        )
+
+        initial_date = now.date()
+
+        if selected_date is not None:
+            initial_date = selected_date
+
+        if values.get("date"):
+            try:
+                initial_date = datetime.date.fromisoformat(
+                    values["date"]
+                )
+            except (ValueError, TypeError):
+                pass
+
+        self.date_switch.set_active(
+            bool(
+                not values.get("days")
+                and (values.get("date") or selected_date)
+            )
+        )
+
+        date_group.add(self.date_switch)
+
+        self.calendar = Gtk.Calendar()
+
+        self.calendar.select_day(
+            GLib.DateTime.new_local(
+                initial_date.year,
+                initial_date.month,
+                initial_date.day,
+                12, 0, 0
+            )
+        )
+
+        self.calendar.set_visible(
+            self.date_switch.get_active()
+        )
+
+        date_group.add(self.calendar)
+        content.append(date_group)
+
+
         repeat = Adw.PreferencesGroup(
             title="Repetição",
             description="Sem dias selecionados, "
@@ -197,6 +306,15 @@ class AlarmEditor(Adw.Dialog):
             days_box.append(button)
             self.days.append(button)
 
+        self.date_switch.connect(
+            "notify::active", self.on_date_changed
+        )
+
+        for button in self.days:
+            button.connect(
+                "toggled", self.on_repeat_changed
+            )
+
         repeat.add(days_box)
         content.append(repeat)
 
@@ -207,6 +325,27 @@ class AlarmEditor(Adw.Dialog):
             delete.add_css_class("destructive-action")
             delete.connect("clicked", self.delete)
             content.append(delete)
+
+    def on_color_changed(self, button, key):
+        if button.get_active():
+            self.selected_color = key
+
+            if hasattr(self, "color_label"):
+                self.color_label.set_text(
+                    COLORS[key][0]
+                )
+
+    def on_date_changed(self, *_args):
+        active = self.date_switch.get_active()
+        self.calendar.set_visible(active)
+
+        if active:
+            for button in self.days:
+                button.set_active(False)
+
+    def on_repeat_changed(self, button):
+        if button.get_active():
+            self.date_switch.set_active(False)
 
     def stop_preview(self, *_args):
         if self.preview_audio is not None:
@@ -252,6 +391,12 @@ class AlarmEditor(Adw.Dialog):
                 for index, button in enumerate(self.days)
                 if button.get_active()
             ],
+            "color": self.selected_color,
+            "date": (
+                self.calendar.get_date().format("%Y-%m-%d")
+                if self.date_switch.get_active()
+                else None
+            ),
             "sound": (
                 self.sound_ids[self.sound.get_selected()]
                 != "silent"
@@ -264,6 +409,24 @@ class AlarmEditor(Adw.Dialog):
                 if self.alarm else True
             )
         }
+
+        if alarm["date"] and alarm["enabled"]:
+            trigger = datetime.datetime.combine(
+                datetime.date.fromisoformat(alarm["date"]),
+                datetime.time(
+                    alarm["hour"], alarm["minute"]
+                )
+            )
+
+            if trigger <= datetime.datetime.now():
+                warning = Adw.AlertDialog(
+                    heading="Data ou horário inválido",
+                    body="Escolha uma data e um horário futuros."
+                )
+                warning.add_response("ok", "OK")
+                warning.set_close_response("ok")
+                warning.present(self)
+                return
 
         if self.on_save(alarm):
             self.close()
