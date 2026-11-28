@@ -1,0 +1,340 @@
+# SPDX-FileCopyrightText: 2026 Mario Pontes
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import calendar
+import datetime
+
+from gi.repository import Gtk, Adw
+
+from colors import alarm_color
+from scheduler import alarms_for_date
+
+
+MONTHS = (
+    "Janeiro", "Fevereiro", "Março",
+    "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro",
+    "Outubro", "Novembro", "Dezembro"
+)
+
+WEEKDAYS = (
+    "Segunda-feira", "Terça-feira",
+    "Quarta-feira", "Quinta-feira",
+    "Sexta-feira", "Sábado", "Domingo"
+)
+
+SHORT_DAYS = (
+    "Seg", "Ter", "Qua", "Qui",
+    "Sex", "Sáb", "Dom"
+)
+
+
+class CalendarView(Gtk.Box):
+
+    def __init__(self, get_alarms,
+                 on_edit, on_add):
+
+        super().__init__(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12
+        )
+
+        self.get_alarms = get_alarms
+        self.on_edit = on_edit
+        self.on_add = on_add
+
+        self.selected_date = datetime.date.today()
+
+        self.set_margin_top(12)
+        self.set_margin_bottom(12)
+        self.set_margin_start(12)
+        self.set_margin_end(12)
+
+        # Navegação.
+        navigation = Gtk.Box(spacing=6)
+
+        previous = Gtk.Button.new_from_icon_name(
+            "go-previous-symbolic"
+        )
+        previous.add_css_class("flat")
+        previous.connect(
+            "clicked", self.move_month, -1
+        )
+
+        following = Gtk.Button.new_from_icon_name(
+            "go-next-symbolic"
+        )
+        following.add_css_class("flat")
+        following.connect(
+            "clicked", self.move_month, 1
+        )
+
+        self.month_label = Gtk.Label()
+        self.month_label.set_hexpand(True)
+        self.month_label.add_css_class("heading")
+
+        today = Gtk.Button(label="Hoje")
+        today.connect("clicked", self.go_today)
+
+        navigation.append(previous)
+        navigation.append(self.month_label)
+        navigation.append(following)
+        navigation.append(today)
+
+        self.append(navigation)
+
+        # Grade mensal.
+        self.grid = Gtk.Grid(
+            column_spacing=3,
+            row_spacing=3,
+            column_homogeneous=True
+        )
+
+        self.append(self.grid)
+        self.append(Gtk.Separator())
+
+        # Cabeçalho da agenda.
+        agenda_header = Gtk.Box(spacing=6)
+
+        self.agenda_title = Gtk.Label()
+        self.agenda_title.set_hexpand(True)
+        self.agenda_title.set_xalign(0)
+        self.agenda_title.set_wrap(True)
+        self.agenda_title.add_css_class("heading")
+
+        add_button = Gtk.Button.new_from_icon_name(
+            "list-add-symbolic"
+        )
+        add_button.add_css_class("flat")
+        add_button.set_tooltip_text(
+            "Adicionar alarme nesta data"
+        )
+        add_button.connect(
+            "clicked", self.add_selected
+        )
+
+        agenda_header.append(self.agenda_title)
+        agenda_header.append(add_button)
+
+        self.append(agenda_header)
+
+        # Lista de alarmes.
+        self.agenda = Gtk.ListBox()
+        self.agenda.set_selection_mode(
+            Gtk.SelectionMode.NONE
+        )
+        self.agenda.add_css_class("boxed-list")
+
+        self.append(self.agenda)
+
+        self.refresh()
+
+    def clear(self, widget):
+        child = widget.get_first_child()
+
+        while child is not None:
+            following = child.get_next_sibling()
+            widget.remove(child)
+            child = following
+
+    def move_month(self, button, offset):
+        current = self.selected_date
+
+        index = (
+            current.year * 12
+            + current.month - 1
+            + offset
+        )
+
+        year, month = divmod(index, 12)
+        month += 1
+
+        last_day = calendar.monthrange(
+            year, month
+        )[1]
+
+        self.selected_date = datetime.date(
+            year, month,
+            min(current.day, last_day)
+        )
+
+        self.refresh()
+
+    def go_today(self, *_args):
+        self.selected_date = datetime.date.today()
+        self.refresh()
+
+    def select_date(self, button, date):
+        self.selected_date = date
+        self.refresh()
+
+    def add_selected(self, *_args):
+        self.on_add(self.selected_date)
+
+    def edit_alarm(self, button, alarm):
+        self.on_edit(alarm)
+
+    def refresh(self):
+        self.clear(self.grid)
+        self.clear(self.agenda)
+
+        selected = self.selected_date
+        today = datetime.date.today()
+        now = datetime.datetime.now()
+        alarms = self.get_alarms()
+
+        self.month_label.set_text(
+            f"{MONTHS[selected.month - 1]} "
+            f"de {selected.year}"
+        )
+
+        for column, name in enumerate(SHORT_DAYS):
+            label = Gtk.Label(label=name)
+            label.add_css_class("dim-label")
+            label.add_css_class("caption")
+
+            self.grid.attach(
+                label, column, 0, 1, 1
+            )
+
+        month_calendar = calendar.Calendar(
+            firstweekday=0
+        )
+
+        weeks = month_calendar.monthdatescalendar(
+            selected.year, selected.month
+        )
+
+        for row, week in enumerate(weeks, start=1):
+            for column, date in enumerate(week):
+
+                button = Gtk.Button()
+                button.add_css_class("flat")
+
+                if date == selected:
+                    button.remove_css_class("flat")
+                    button.add_css_class(
+                        "suggested-action"
+                    )
+
+                content = Gtk.Box(
+                    orientation=Gtk.Orientation.VERTICAL,
+                    spacing=2
+                )
+
+                number = Gtk.Label(
+                    label=str(date.day)
+                )
+
+                if date.month != selected.month:
+                    number.add_css_class("dim-label")
+
+                if date == today:
+                    number.add_css_class("heading")
+
+                content.append(number)
+
+                dots = Gtk.Box(
+                    spacing=2,
+                    halign=Gtk.Align.CENTER
+                )
+
+                occurrences = alarms_for_date(
+                    alarms, date, now
+                )
+
+                for alarm in occurrences[:3]:
+                    dot = Gtk.Label()
+                    color = alarm_color(alarm)
+
+                    dot.set_markup(
+                        f'<span foreground="{color}" '
+                        f'size="small">●</span>'
+                    )
+
+                    dots.append(dot)
+
+                if len(occurrences) > 3:
+                    extra = Gtk.Label(label="+")
+                    extra.add_css_class("caption")
+                    dots.append(extra)
+
+                dots.set_size_request(-1, 12)
+                content.append(dots)
+
+                button.set_child(content)
+                button.set_tooltip_text(
+                    f"{date.strftime('%d/%m/%Y')} — "
+                    f"{len(occurrences)} alarme(s)"
+                )
+
+                button.connect(
+                    "clicked", self.select_date, date
+                )
+
+                self.grid.attach(
+                    button, column, row, 1, 1
+                )
+
+        self.refresh_agenda(alarms, now)
+
+    def refresh_agenda(self, alarms, now):
+        date = self.selected_date
+
+        self.agenda_title.set_text(
+            f"{WEEKDAYS[date.weekday()]}, "
+            f"{date.day} de "
+            f"{MONTHS[date.month - 1].lower()}"
+        )
+
+        occurrences = alarms_for_date(
+            alarms, date, now
+        )
+
+        if not occurrences:
+            row = Adw.ActionRow(
+                title="Nenhum alarme",
+                subtitle="Não há alarmes para esta data."
+            )
+            self.agenda.append(row)
+            return
+
+        for alarm in occurrences:
+
+            time_text = (
+                f'{alarm["hour"]:02d}:'
+                f'{alarm["minute"]:02d}'
+            )
+
+            row = Adw.ActionRow(
+                title=time_text,
+                subtitle=alarm.get("name", "Alarme")
+            )
+
+            row.set_use_markup(False)
+
+            dot = Gtk.Label()
+            color = alarm_color(alarm)
+
+            dot.set_markup(
+                f'<span foreground="{color}" '
+                f'size="large">●</span>'
+            )
+
+            row.add_prefix(dot)
+
+            edit = Gtk.Button.new_from_icon_name(
+                "document-edit-symbolic"
+            )
+            edit.add_css_class("flat")
+            edit.set_valign(Gtk.Align.CENTER)
+            edit.connect(
+                "clicked", self.edit_alarm, alarm
+            )
+
+            row.add_suffix(edit)
+
+            if not alarm.get("enabled", True):
+                row.add_css_class("dim-label")
+
+            self.agenda.append(row)
