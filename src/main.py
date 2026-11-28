@@ -37,7 +37,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         super().__init__(application=application)
 
         self.set_title("Simple Alarms")
-        self.set_default_size(480, 680)
+        self.set_default_size(580, 740)
 
         toolbar = Adw.ToolbarView()
         self.set_content(toolbar)

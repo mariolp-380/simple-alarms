@@ -25,8 +25,8 @@ class AlarmEditor(Adw.Dialog):
         self.set_title(
             "Editar alarme" if alarm else "Novo alarme"
         )
-        self.set_content_width(400)
-        self.set_content_height(580)
+        self.set_content_width(480)
+        self.set_content_height(640)
 
         now = datetime.datetime.now()
         values = alarm or {}
