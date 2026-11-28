@@ -132,19 +132,7 @@ class CalendarView(Gtk.Box):
         self.agenda_title.set_wrap(True)
         self.agenda_title.add_css_class("heading")
 
-        add_button = Gtk.Button.new_from_icon_name(
-            "list-add-symbolic"
-        )
-        add_button.add_css_class("flat")
-        add_button.set_tooltip_text(
-            "Adicionar alarme nesta data"
-        )
-        add_button.connect(
-            "clicked", self.add_selected
-        )
-
         agenda_header.append(self.agenda_title)
-        agenda_header.append(add_button)
 
         self.append(agenda_header)
 

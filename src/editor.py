@@ -26,7 +26,7 @@ class AlarmEditor(Adw.Dialog):
             "Editar alarme" if alarm else "Novo alarme"
         )
         self.set_content_width(400)
-        self.set_content_height(650)
+        self.set_content_height(580)
 
         now = datetime.datetime.now()
         values = alarm or {}
@@ -219,14 +219,18 @@ class AlarmEditor(Adw.Dialog):
 
         content.append(color_group)
 
-        # Agendamento por data específica.
+        # Agendamento compacto.
         date_group = Adw.PreferencesGroup(
             title="Agendamento"
         )
 
-        self.date_switch = Adw.SwitchRow(
-            title="Data específica",
-            subtitle="Tocar uma única vez na data escolhida"
+        self.schedule_mode = Adw.ComboRow(
+            title="Modalidade",
+            model=Gtk.StringList.new([
+                "Próximo horário",
+                "Data específica",
+                "Repetição semanal"
+            ])
         )
 
         initial_date = now.date()
@@ -242,17 +246,22 @@ class AlarmEditor(Adw.Dialog):
             except (ValueError, TypeError):
                 pass
 
-        self.date_switch.set_active(
-            bool(
-                not values.get("days")
-                and (values.get("date") or selected_date)
-            )
-        )
+        if values.get("days"):
+            initial_mode = 2
+        elif values.get("date") or selected_date:
+            initial_mode = 1
+        else:
+            initial_mode = 0
 
-        date_group.add(self.date_switch)
+        self.schedule_mode.set_selected(initial_mode)
+        date_group.add(self.schedule_mode)
+
+        self.date_row = Adw.ActionRow(title="Data")
+
+        self.date_button = Gtk.MenuButton()
+        self.date_button.set_valign(Gtk.Align.CENTER)
 
         self.calendar = Gtk.Calendar()
-
         self.calendar.select_day(
             GLib.DateTime.new_local(
                 initial_date.year,
@@ -262,11 +271,24 @@ class AlarmEditor(Adw.Dialog):
             )
         )
 
-        self.calendar.set_visible(
-            self.date_switch.get_active()
+        self.date_popover = Gtk.Popover()
+        self.date_popover.set_child(self.calendar)
+
+        self.date_button.set_popover(
+            self.date_popover
         )
 
-        date_group.add(self.calendar)
+        self.date_button.set_label(
+            initial_date.strftime("%d/%m/%Y")
+        )
+
+        self.calendar.connect(
+            "day-selected", self.on_calendar_selected
+        )
+
+        self.date_row.add_suffix(self.date_button)
+        date_group.add(self.date_row)
+
         content.append(date_group)
 
 
@@ -306,17 +328,16 @@ class AlarmEditor(Adw.Dialog):
             days_box.append(button)
             self.days.append(button)
 
-        self.date_switch.connect(
-            "notify::active", self.on_date_changed
-        )
-
-        for button in self.days:
-            button.connect(
-                "toggled", self.on_repeat_changed
-            )
-
+        self.repeat_group = repeat
         repeat.add(days_box)
         content.append(repeat)
+
+        self.schedule_mode.connect(
+            "notify::selected",
+            self.on_schedule_changed
+        )
+
+        self.on_schedule_changed()
 
         if alarm:
             delete = Gtk.Button(
@@ -335,17 +356,20 @@ class AlarmEditor(Adw.Dialog):
                     COLORS[key][0]
                 )
 
-    def on_date_changed(self, *_args):
-        active = self.date_switch.get_active()
-        self.calendar.set_visible(active)
+    def on_calendar_selected(self, calendar):
+        date = calendar.get_date()
 
-        if active:
-            for button in self.days:
-                button.set_active(False)
+        self.date_button.set_label(
+            date.format("%d/%m/%Y")
+        )
 
-    def on_repeat_changed(self, button):
-        if button.get_active():
-            self.date_switch.set_active(False)
+        self.date_popover.popdown()
+
+    def on_schedule_changed(self, *_args):
+        mode = self.schedule_mode.get_selected()
+
+        self.date_row.set_visible(mode == 1)
+        self.repeat_group.set_visible(mode == 2)
 
     def stop_preview(self, *_args):
         if self.preview_audio is not None:
@@ -394,7 +418,7 @@ class AlarmEditor(Adw.Dialog):
             "color": self.selected_color,
             "date": (
                 self.calendar.get_date().format("%Y-%m-%d")
-                if self.date_switch.get_active()
+                if self.schedule_mode.get_selected() == 1
                 else None
             ),
             "sound": (
@@ -409,6 +433,21 @@ class AlarmEditor(Adw.Dialog):
                 if self.alarm else True
             )
         }
+
+        mode = self.schedule_mode.get_selected()
+
+        if mode != 2:
+            alarm["days"] = []
+
+        elif not alarm["days"]:
+            warning = Adw.AlertDialog(
+                heading="Selecione os dias",
+                body="Escolha pelo menos um dia da semana."
+            )
+            warning.add_response("ok", "OK")
+            warning.set_close_response("ok")
+            warning.present(self)
+            return
 
         if alarm["date"] and alarm["enabled"]:
             trigger = datetime.datetime.combine(
