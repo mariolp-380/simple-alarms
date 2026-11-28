@@ -24,7 +24,7 @@ from colors import alarm_color
 from scheduler import alarm_date
 
 APP_ID = "io.github.mariolp_380.SimpleAlarms"
-VERSION = "0.9.0-dev"
+VERSION = "0.9.0-rc1"
 
 try:
     locale.setlocale(locale.LC_TIME, "")

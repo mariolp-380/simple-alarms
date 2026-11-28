@@ -15,19 +15,29 @@
   <url type="vcs-browser">https://github.com/mariolp-380/simple-alarms</url>
 
 
-  <summary>Simple native alarm clock</summary>
-  <summary xml:lang="pt_BR">Despertador simples e nativo</summary>
+  <summary>Native alarm clock, calendar and Pomodoro timer</summary>
+  <summary xml:lang="pt_BR">Despertador, calendário e temporizador Pomodoro</summary>
 
   <description>
-    <p>A lightweight alarm clock built with GTK4,
-    Libadwaita and GStreamer.</p>
+    <p>Simple Alarms is a lightweight alarm clock, calendar
+    and Pomodoro timer designed for the GNOME desktop.
+    Built with GTK4, Libadwaita and GStreamer, it provides
+    a native interface for organizing alarms, managing
+    daily schedules and tracking focused work sessions
+    without requiring an internet connection.</p>
     <p>Create recurring alarms, enable or disable
     them individually and snooze for one, five
     or ten minutes.</p>
     <p>Includes Pomodoro timers of 5, 10, 20 and 30 minutes,
     with pause, resume and reset controls.</p>
-    <p>The application must remain open for alarms
-    to work.</p>
+    <p>Organize alarms using an integrated calendar
+    with monthly, weekly, three-day and daily views.</p>
+    <p>Schedule alarms for specific dates or recurring
+    weekdays and organize them using eight colors.</p>
+    <p>Alarms require the application to remain running.
+    Background execution is configurable.</p>
+    <p>The application does not wake a suspended or
+    powered-off computer.</p>
   </description>
 
   <launchable type="desktop-id">
@@ -35,6 +45,20 @@
   </launchable>
 
   <releases>
+    <release version="0.9.0-rc1" type="development" date="2026-11-28">
+      <description>
+        <p>Release candidate introducing an integrated alarm calendar.</p>
+        <ul>
+          <li>Monthly, weekly, three-day and daily views.</li>
+          <li>Date-specific alarms and eight customizable colors.</li>
+          <li>Redesigned alarm editor and chronological agenda.</li>
+          <li>Persistent calendar preferences.</li>
+          <li>Configurable background integration.</li>
+          <li>Custom symbolic Pomodoro icon.</li>
+          <li>40 automated regression tests.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-11-27">
       <description>
         <p>Individual alarm sounds and audio preview.</p>

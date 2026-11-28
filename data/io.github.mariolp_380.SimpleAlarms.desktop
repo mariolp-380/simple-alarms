@@ -1,12 +1,12 @@
 [Desktop Entry]
 Name=Simple Alarms
-Comment=Simple alarm clock
-Comment[pt_BR]=Despertador simples
+Comment=Alarm clock, calendar and Pomodoro timer
+Comment[pt_BR]=Despertador, calendário e temporizador Pomodoro
 Exec=simple-alarms
 Icon=io.github.mariolp_380.SimpleAlarms
 Terminal=false
 Type=Application
 Categories=Utility;Clock;GTK;
-Keywords=alarm;clock;time;snooze;
-Keywords[pt_BR]=alarme;relógio;despertador;soneca;
+Keywords=alarm;clock;time;snooze;calendar;pomodoro;timer;
+Keywords[pt_BR]=alarme;relógio;despertador;soneca;calendário;pomodoro;temporizador;
 StartupNotify=true

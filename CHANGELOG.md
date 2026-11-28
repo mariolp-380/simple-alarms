@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.0 (Unreleased)
+
+### Calendar
+
+- Added an integrated alarm calendar.
+- Added monthly, weekly, three-day and daily views.
+- Added colored alarm indicators.
+- Added eight customizable alarm colors.
+- Added date-specific alarms.
+- Added a chronological agenda grouped by date.
+- Added independent agenda scrolling.
+- Added persistent calendar view preferences.
+- Added automatic calendar refresh.
+
+### Interface
+
+- Redesigned the alarm editor.
+- Simplified alarm scheduling controls.
+- Improved window dimensions and navigation.
+- Added a custom symbolic tomato icon for Pomodoro.
+
+### Background integration
+
+- Added configurable background execution.
+- Added configurable system tray integration.
+- Added portal-based automatic startup.
+- Added an option to start with the window hidden.
+
+### Quality and reliability
+
+- Added 40 automated regression tests.
+- Added tests for scheduling and calendar occurrences.
+- Added tests for colors, preferences and local storage.
+- Preserved compatibility with existing alarm data.
+
 ## 0.7.0
 
 - Added individual alarm sounds.
