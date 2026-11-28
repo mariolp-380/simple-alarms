@@ -270,6 +270,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.pomodoro.tick()
         self.check_alarms(now)
         self.update_countdown(now)
+        self.update_calendar_time(now)
 
         app = self.get_application()
 
@@ -277,6 +278,32 @@ class AlarmsWindow(Adw.ApplicationWindow):
             app.tray.menu.refresh_next_alarm()
 
         return GLib.SOURCE_CONTINUE
+
+    def update_calendar_time(self, now):
+        minute = now.replace(second=0, microsecond=0)
+
+        previous = getattr(
+            self, "_calendar_last_minute", None
+        )
+
+        if previous == minute:
+            return
+
+        self._calendar_last_minute = minute
+
+        calendar_view = getattr(
+            self, "calendar_view", None
+        )
+
+        if calendar_view is None:
+            return
+
+        if previous is not None:
+            if previous.date() != now.date():
+                if calendar_view.selected_date == previous.date():
+                    calendar_view.selected_date = now.date()
+
+        calendar_view.refresh()
 
     def on_pomodoro_finished(self):
         alarm = {
