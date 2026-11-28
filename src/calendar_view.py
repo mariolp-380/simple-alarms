@@ -36,12 +36,13 @@ class CalendarView(Gtk.Box):
 
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=12
+            spacing=8
         )
 
         self.get_alarms = get_alarms
         self.on_edit = on_edit
         self.on_add = on_add
+        self.mode = "month"
 
         self.selected_date = datetime.date.today()
 
@@ -83,10 +84,39 @@ class CalendarView(Gtk.Box):
 
         self.append(navigation)
 
+        # Modos de visualização.
+        modes = Gtk.Box()
+        modes.add_css_class("linked")
+        modes.set_homogeneous(True)
+
+        previous_mode = None
+
+        for key, label in (
+            ("month", "1 mês"),
+            ("week", "1 semana"),
+            ("three", "3 dias"),
+            ("day", "1 dia")
+        ):
+            button = Gtk.ToggleButton(label=label)
+
+            if previous_mode is not None:
+                button.set_group(previous_mode)
+
+            previous_mode = button
+            button.set_active(key == self.mode)
+
+            button.connect(
+                "toggled", self.change_mode, key
+            )
+
+            modes.append(button)
+
+        self.append(modes)
+
         # Grade mensal.
         self.grid = Gtk.Grid(
             column_spacing=3,
-            row_spacing=3,
+            row_spacing=1,
             column_homogeneous=True
         )
 
@@ -137,7 +167,26 @@ class CalendarView(Gtk.Box):
             widget.remove(child)
             child = following
 
+    def change_mode(self, button, mode):
+        if button.get_active():
+            self.mode = mode
+            self.refresh()
+
     def move_month(self, button, offset):
+        if self.mode != "month":
+            step = {
+                "week": 7,
+                "three": 3,
+                "day": 1
+            }[self.mode]
+
+            self.selected_date += datetime.timedelta(
+                days=step * offset
+            )
+
+            self.refresh()
+            return
+
         current = self.selected_date
 
         index = (
@@ -183,12 +232,60 @@ class CalendarView(Gtk.Box):
         now = datetime.datetime.now()
         alarms = self.get_alarms()
 
-        self.month_label.set_text(
-            f"{MONTHS[selected.month - 1]} "
-            f"de {selected.year}"
-        )
+        if self.mode == "month":
+            self.month_label.set_text(
+                f"{MONTHS[selected.month - 1]} "
+                f"de {selected.year}"
+            )
 
-        for column, name in enumerate(SHORT_DAYS):
+            weeks = calendar.Calendar(
+                firstweekday=0
+            ).monthdatescalendar(
+                selected.year, selected.month
+            )
+
+            headings = SHORT_DAYS
+
+        else:
+            if self.mode == "week":
+                first = selected - datetime.timedelta(
+                    days=selected.weekday()
+                )
+                count = 7
+
+            elif self.mode == "three":
+                first = selected - datetime.timedelta(
+                    days=1
+                )
+                count = 3
+
+            else:
+                first = selected
+                count = 1
+
+            dates = [
+                first + datetime.timedelta(days=i)
+                for i in range(count)
+            ]
+
+            weeks = [dates]
+
+            headings = [
+                SHORT_DAYS[d.weekday()]
+                for d in dates
+            ]
+
+            if count == 1:
+                heading = selected.strftime("%d/%m/%Y")
+            else:
+                heading = (
+                    f"{dates[0]:%d/%m} – "
+                    f"{dates[-1]:%d/%m/%Y}"
+                )
+
+            self.month_label.set_text(heading)
+
+        for column, name in enumerate(headings):
             label = Gtk.Label(label=name)
             label.add_css_class("dim-label")
             label.add_css_class("caption")
@@ -196,14 +293,6 @@ class CalendarView(Gtk.Box):
             self.grid.attach(
                 label, column, 0, 1, 1
             )
-
-        month_calendar = calendar.Calendar(
-            firstweekday=0
-        )
-
-        weeks = month_calendar.monthdatescalendar(
-            selected.year, selected.month
-        )
 
         for row, week in enumerate(weeks, start=1):
             for column, date in enumerate(week):
