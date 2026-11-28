@@ -19,7 +19,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 APP_ID = "io.github.mariolp_380.SimpleAlarms"
-VERSION = "0.7.0"
+VERSION = "0.8.0-dev"
 
 try:
     locale.setlocale(locale.LC_TIME, "")
@@ -39,6 +39,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.set_content(toolbar)
 
         header = Adw.HeaderBar()
+        header.set_decoration_layout("close:")
         toolbar.add_top_bar(header)
 
         add_button = Gtk.Button.new_from_icon_name(
@@ -179,8 +180,8 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.refresh_alarms()
 
         warning = Gtk.Label(
-            label="Os alarmes funcionam enquanto "
-                  "o aplicativo estiver aberto."
+            label="Os alarmes continuam funcionando "
+                  "em segundo plano ao fechar a janela."
         )
         warning.set_wrap(True)
         warning.set_justify(Gtk.Justification.CENTER)
@@ -570,6 +571,10 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.open_editor()
 
     def on_close(self, _window):
+        self.set_visible(False)
+        return True
+
+    def cleanup(self):
         for source in self.snooze_sources:
             GLib.source_remove(source)
 
@@ -582,16 +587,18 @@ class AlarmsWindow(Adw.ApplicationWindow):
             GLib.source_remove(self.clock_source)
             self.clock_source = 0
 
-        return False
+
 
 
 class SimpleAlarms(Adw.Application):
 
     def __init__(self):
         super().__init__(application_id=APP_ID)
+        self.window = None
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        self.hold()
 
         css = Gtk.CssProvider()
         css.load_from_data(b"""
@@ -616,7 +623,7 @@ class SimpleAlarms(Adw.Application):
 
         quit_action = Gio.SimpleAction.new("quit", None)
         quit_action.connect(
-            "activate", lambda *_: self.quit()
+            "activate", self.on_quit
         )
         self.add_action(quit_action)
 
@@ -625,12 +632,20 @@ class SimpleAlarms(Adw.Application):
         )
 
     def do_activate(self):
-        window = self.get_active_window()
+        if self.window is None:
+            self.window = AlarmsWindow(self)
 
-        if window is None:
-            window = AlarmsWindow(self)
+        self.window.present()
 
-        window.present()
+    def on_quit(self, *_args):
+        self.quit()
+
+    def do_shutdown(self):
+        if self.window is not None:
+            self.window.cleanup()
+
+        self.release()
+        Adw.Application.do_shutdown(self)
 
     def show_about(self, *_args):
         dialog = Adw.AboutDialog(
