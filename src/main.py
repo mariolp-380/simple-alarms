@@ -6,7 +6,7 @@ import sys
 
 from storage import load_alarms, save_alarms
 from editor import AlarmEditor
-from audio import AlarmAudio
+from pomodoro import Pomodoro
 from scheduler import next_alarm, due_alarms
 import gi
 
@@ -16,7 +16,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 APP_ID = "io.github.simplealarms.SimpleAlarms"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 try:
     locale.setlocale(locale.LC_TIME, "")
@@ -55,7 +55,42 @@ class AlarmsWindow(Adw.ApplicationWindow):
         header.pack_end(menu_button)
 
         self.toast_overlay = Adw.ToastOverlay()
-        toolbar.set_content(self.toast_overlay)
+        self.view_stack = Adw.ViewStack()
+        toolbar.set_content(self.view_stack)
+
+        self.view_stack.add_titled_with_icon(
+            self.toast_overlay,
+            "alarms",
+            "Alarmes",
+            "alarm-symbolic"
+        )
+
+        self.pomodoro = Pomodoro(
+            self.on_pomodoro_finished
+        )
+
+        self.view_stack.add_titled_with_icon(
+            self.pomodoro,
+            "pomodoro",
+            "Pomodoro",
+            "timer-symbolic"
+        )
+
+        switcher = Adw.ViewSwitcher()
+        switcher.set_stack(self.view_stack)
+        switcher.set_policy(
+            Adw.ViewSwitcherPolicy.WIDE
+        )
+
+        header.set_title_widget(switcher)
+
+        self.view_stack.connect(
+            "notify::visible-child-name",
+            lambda *_: add_button.set_visible(
+                self.view_stack.get_visible_child_name()
+                == "alarms"
+            )
+        )
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(
@@ -150,7 +185,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         warning.add_css_class("caption")
         content.append(warning)
 
-        self.audio = AlarmAudio()
+        self.audio = None
         self.last_check = datetime.datetime.now()
         self.pending_alarms = []
         self.active_alarm = None
@@ -178,10 +213,26 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
         self.date_label.set_text(date_text)
 
+        self.pomodoro.tick()
         self.check_alarms(now)
         self.update_countdown(now)
 
         return GLib.SOURCE_CONTINUE
+
+    def on_pomodoro_finished(self):
+        alarm = {
+            "id": "pomodoro",
+            "name": "Pomodoro concluído",
+            "sound": True,
+            "days": [],
+            "enabled": False
+        }
+
+        self.pending_alarms.append(
+            (alarm, datetime.datetime.now())
+        )
+
+        self.show_next_alarm()
 
     def update_countdown(self, now):
         triggers = [
@@ -281,7 +332,19 @@ class AlarmsWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
         if alarm.get("sound", True):
-            self.audio.start()
+            self.start_audio()
+
+    def start_audio(self):
+        if self.audio is None:
+            from audio import AlarmAudio
+            self.audio = AlarmAudio()
+
+        self.audio.start()
+
+    def stop_audio(self):
+        if self.audio is not None:
+            self.audio.dispose()
+            self.audio = None
 
     def schedule_snooze(self, alarm, minutes):
         alarm = dict(alarm)
@@ -310,7 +373,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         )
 
     def on_alarm_response(self, dialog, response):
-        self.audio.stop()
+        self.stop_audio()
 
         alarm = self.current_alarm
         self.active_alarm = None
@@ -487,7 +550,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
         self.snooze_sources.clear()
 
-        self.audio.stop()
+        self.stop_audio()
         self.pending_alarms.clear()
 
         if self.clock_source:

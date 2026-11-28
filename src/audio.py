@@ -25,7 +25,7 @@ class AlarmAudio:
 
         self.bus = self.player.get_bus()
         self.bus.add_signal_watch()
-        self.bus.connect("message", self.on_message)
+        self.handler = self.bus.connect("message", self.on_message)
 
         self.active = False
         self.repeat_source = 0
@@ -85,3 +85,12 @@ class AlarmAudio:
                 setattr(self, name, 0)
 
         self.player.set_state(Gst.State.NULL)
+
+    def dispose(self):
+        self.stop()
+
+        self.bus.disconnect(self.handler)
+        self.bus.remove_signal_watch()
+
+        self.bus = None
+        self.player = None

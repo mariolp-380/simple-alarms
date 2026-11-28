@@ -15,6 +15,8 @@
     <p>Create recurring alarms, enable or disable
     them individually and snooze for one, five
     or ten minutes.</p>
+    <p>Includes Pomodoro timers of 5, 10, 20 and 30 minutes,
+    with pause, resume and reset controls.</p>
     <p>The application must remain open for alarms
     to work.</p>
   </description>
@@ -24,6 +26,12 @@
   </launchable>
 
   <releases>
+    <release version="0.6.0" date="2026-11-27">
+      <description>
+        <p>Added Pomodoro timers and optimized memory usage
+        with on-demand audio initialization.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-11-27"/>
   </releases>
 
