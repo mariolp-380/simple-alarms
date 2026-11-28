@@ -1,6 +1,6 @@
 # Simple Alarms
 
-![Version](https://img.shields.io/badge/version-0.9.0--rc1-orange)
+![Version](https://img.shields.io/badge/version-0.9.0-brightgreen)
 ![License](https://img.shields.io/badge/license-GPLv3+-green)
 ![Platform](https://img.shields.io/badge/platform-Linux-blue)
 ![GTK](https://img.shields.io/badge/GTK-4-blue)
@@ -13,14 +13,25 @@ Developed by Mario Pontes, from Brazil.
 
 ## Screenshots
 
-Screenshots from version 0.7.0.
-Updated images are planned for version 0.9.0.
+Screenshots from version 0.9.0.
 
 ### Alarms and alarm editor
 
 | Alarms | Alarm editor |
 |---|---|
 | ![Alarms](screenshots/alarms.png) | ![Editor](screenshots/editor.png) |
+
+### Calendar — Month and week
+
+| Monthly calendar | Weekly calendar |
+|---|---|
+| ![Monthly calendar](screenshots/calendar-month.png) | ![Weekly calendar](screenshots/calendar-week.png) |
+
+### Calendar — Three days and day
+
+| Three-day calendar | Daily calendar |
+|---|---|
+| ![Three-day calendar](screenshots/calendar-three-days.png) | ![Daily calendar](screenshots/calendar-day.png) |
 
 ### Audio selection and Pomodoro
 
@@ -75,8 +86,7 @@ Updated images are planned for version 0.9.0.
 Download the latest stable Flatpak bundle from the
 [Releases page](https://github.com/mariolp-380/simple-alarms/releases).
 
-Version 0.9.0 is currently a release candidate.
-Background integration is undergoing final validation.
+Version 0.9.0 introduces an integrated alarm calendar and configurable background execution.
 
 Install the required runtime:
 
@@ -84,7 +94,7 @@ Install the required runtime:
 
 Install the downloaded bundle:
 
-    flatpak install --user ./Simple-Alarms-0.7.0-x86_64.flatpak
+    flatpak install --user ./Simple-Alarms-0.9.0-x86_64.flatpak
 
 Run the application:
 

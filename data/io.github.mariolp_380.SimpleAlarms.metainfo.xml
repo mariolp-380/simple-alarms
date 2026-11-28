@@ -44,10 +44,43 @@
     io.github.mariolp_380.SimpleAlarms.desktop
   </launchable>
 
+  <screenshots>
+    <screenshot type="default">
+      <caption>Monthly alarm calendar</caption>
+      <caption xml:lang="pt_BR">Calendário mensal de alarmes</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/calendar-month.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Alarm list with customizable colors</caption>
+      <caption xml:lang="pt_BR">Lista de alarmes com cores personalizáveis</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/alarms.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Weekly calendar and chronological agenda</caption>
+      <caption xml:lang="pt_BR">Calendário semanal e agenda cronológica</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/calendar-week.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Three-day calendar</caption>
+      <caption xml:lang="pt_BR">Calendário de três dias</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/calendar-three-days.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Alarm editor with scheduling options</caption>
+      <caption xml:lang="pt_BR">Editor de alarmes com opções de agendamento</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Integrated Pomodoro timer</caption>
+      <caption xml:lang="pt_BR">Temporizador Pomodoro integrado</caption>
+      <image>https://raw.githubusercontent.com/mariolp-380/simple-alarms/v0.9.0/screenshots/pomodoro.png</image>
+    </screenshot>
+  </screenshots>
+
   <releases>
-    <release version="0.9.0-rc1" type="development" date="2026-11-28">
+    <release version="0.9.0" type="stable" date="2026-11-28">
       <description>
-        <p>Release candidate introducing an integrated alarm calendar.</p>
+        <p>Stable release introducing an integrated alarm calendar.</p>
         <ul>
           <li>Monthly, weekly, three-day and daily views.</li>
           <li>Date-specific alarms and eight customizable colors.</li>
