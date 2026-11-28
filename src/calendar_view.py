@@ -367,62 +367,118 @@ class CalendarView(Gtk.Box):
         self.refresh_agenda(alarms, now)
 
     def refresh_agenda(self, alarms, now):
-        date = self.selected_date
+        selected = self.selected_date
 
-        self.agenda_title.set_text(
-            f"{WEEKDAYS[date.weekday()]}, "
-            f"{date.day} de "
-            f"{MONTHS[date.month - 1].lower()}"
-        )
+        if self.mode == "week":
+            first = selected - datetime.timedelta(
+                days=selected.weekday()
+            )
+            dates = [
+                first + datetime.timedelta(days=i)
+                for i in range(7)
+            ]
+            heading = "Alarmes da semana"
 
-        occurrences = alarms_for_date(
-            alarms, date, now
-        )
+        elif self.mode == "three":
+            dates = [
+                selected + datetime.timedelta(days=i)
+                for i in (-1, 0, 1)
+            ]
+            heading = "Alarmes dos três dias"
 
-        if not occurrences:
+        else:
+            dates = [selected]
+            heading = (
+                f"{WEEKDAYS[selected.weekday()]}, "
+                f"{selected.day} de "
+                f"{MONTHS[selected.month - 1].lower()}"
+            )
+
+        self.agenda_title.set_text(heading)
+
+        grouped = len(dates) > 1
+        total = 0
+
+        for date in dates:
+            occurrences = alarms_for_date(
+                alarms, date, now
+            )
+
+            if not occurrences:
+                continue
+
+            total += len(occurrences)
+
+            if grouped:
+                day_header = Gtk.ListBoxRow()
+                day_header.set_activatable(False)
+                day_header.set_selectable(False)
+
+                label = Gtk.Label(
+                    label=(
+                        f"{WEEKDAYS[date.weekday()]}, "
+                        f"{date.day} de "
+                        f"{MONTHS[date.month - 1].lower()}"
+                    )
+                )
+
+                label.set_xalign(0)
+                label.set_margin_start(12)
+                label.set_margin_end(12)
+                label.set_margin_top(10)
+                label.set_margin_bottom(10)
+                label.add_css_class("heading")
+
+                day_header.set_child(label)
+                self.agenda.append(day_header)
+
+            for alarm in occurrences:
+                self.append_alarm_row(alarm)
+
+        if total == 0:
             row = Adw.ActionRow(
                 title="Nenhum alarme",
-                subtitle="Não há alarmes para esta data."
+                subtitle="Não há alarmes neste período."
             )
+            row.set_activatable(False)
             self.agenda.append(row)
-            return
 
-        for alarm in occurrences:
+    def append_alarm_row(self, alarm):
+        time_text = (
+            f'{alarm["hour"]:02d}:'
+            f'{alarm["minute"]:02d}'
+        )
 
-            time_text = (
-                f'{alarm["hour"]:02d}:'
-                f'{alarm["minute"]:02d}'
-            )
+        row = Adw.ActionRow(
+            title=time_text,
+            subtitle=alarm.get("name", "Alarme")
+        )
 
-            row = Adw.ActionRow(
-                title=time_text,
-                subtitle=alarm.get("name", "Alarme")
-            )
+        row.set_use_markup(False)
 
-            row.set_use_markup(False)
+        dot = Gtk.Label()
+        color = alarm_color(alarm)
 
-            dot = Gtk.Label()
-            color = alarm_color(alarm)
+        dot.set_markup(
+            f'<span foreground="{color}" '
+            f'size="large">●</span>'
+        )
 
-            dot.set_markup(
-                f'<span foreground="{color}" '
-                f'size="large">●</span>'
-            )
+        row.add_prefix(dot)
 
-            row.add_prefix(dot)
+        edit = Gtk.Button.new_from_icon_name(
+            "document-edit-symbolic"
+        )
+        edit.add_css_class("flat")
+        edit.set_valign(Gtk.Align.CENTER)
 
-            edit = Gtk.Button.new_from_icon_name(
-                "document-edit-symbolic"
-            )
-            edit.add_css_class("flat")
-            edit.set_valign(Gtk.Align.CENTER)
-            edit.connect(
-                "clicked", self.edit_alarm, alarm
-            )
+        edit.connect(
+            "clicked", self.edit_alarm, alarm
+        )
 
-            row.add_suffix(edit)
+        row.add_suffix(edit)
 
-            if not alarm.get("enabled", True):
-                row.add_css_class("dim-label")
+        if not alarm.get("enabled", True):
+            row.add_css_class("dim-label")
 
-            self.agenda.append(row)
+        self.agenda.append(row)
