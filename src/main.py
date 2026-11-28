@@ -242,6 +242,11 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.check_alarms(now)
         self.update_countdown(now)
 
+        app = self.get_application()
+
+        if app.tray is not None:
+            app.tray.menu.refresh_next_alarm()
+
         return GLib.SOURCE_CONTINUE
 
     def on_pomodoro_finished(self):

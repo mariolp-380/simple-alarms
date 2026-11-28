@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import datetime
+
 from gi.repository import Gio, GLib
+from scheduler import next_alarm
 
 MENU_PATH = "/MenuBar"
 MENU_INTERFACE = "com.canonical.dbusmenu"
@@ -62,6 +65,7 @@ class TrayMenu:
     def __init__(self, connection, app):
         self.connection = connection
         self.app = app
+        self.revision = 1
 
         self.items = {
             0: {
@@ -76,7 +80,24 @@ class TrayMenu:
                 "visible": GLib.Variant("b", True),
             },
             4: self.item("Sair"),
+            5: self.item("Pomodoro"),
+            6: self.item("Preferências"),
+            7: self.item("Simple Alarms"),
+            8: self.item("Nenhum alarme ativo"),
+            9: {
+                "type": GLib.Variant("s", "separator"),
+                "visible": GLib.Variant("b", True),
+            },
+            10: {
+                "type": GLib.Variant("s", "separator"),
+                "visible": GLib.Variant("b", True),
+            },
         }
+
+        for item_id in (7, 8):
+            self.items[item_id]["enabled"] = GLib.Variant(
+                "b", False
+            )
 
         self.node = Gio.DBusNodeInfo.new_for_xml(
             MENU_XML
@@ -98,6 +119,55 @@ class TrayMenu:
             "visible": GLib.Variant("b", True),
         }
 
+    def refresh_next_alarm(self):
+        now = datetime.datetime.now()
+        triggers = []
+
+        if self.app.window is not None:
+            triggers = [
+                next_alarm(alarm, now)
+                for alarm in self.app.window.alarms
+            ]
+
+        triggers = [t for t in triggers if t is not None]
+
+        if not triggers:
+            label = "Nenhum alarme ativo"
+        else:
+            trigger = min(triggers)
+
+            if trigger.date() == now.date():
+                day = "hoje"
+            elif trigger.date() == (
+                now.date() + datetime.timedelta(days=1)
+            ):
+                day = "amanhã"
+            else:
+                day = trigger.strftime("%d/%m")
+
+            label = (
+                f"Próximo alarme: {day}, "
+                f"{trigger:%H:%M}"
+            )
+
+        old_label = self.items[8]["label"].unpack()
+
+        if old_label == label:
+            return False
+
+        self.items[8]["label"] = GLib.Variant("s", label)
+        self.revision += 1
+
+        self.connection.emit_signal(
+            None,
+            MENU_PATH,
+            MENU_INTERFACE,
+            "LayoutUpdated",
+            GLib.Variant("(ui)", (self.revision, 0))
+        )
+
+        return True
+
     def properties(self, item_id, names):
         props = self.items.get(item_id, {})
 
@@ -114,7 +184,7 @@ class TrayMenu:
         children = []
 
         if item_id == 0 and depth != 0:
-            for child in (1, 2, 3, 4):
+            for child in (7, 8, 9, 1, 2, 5, 3, 6, 10, 4):
                 children.append(
                     GLib.Variant(
                         "(ia{sv}av)",
@@ -138,7 +208,19 @@ class TrayMenu:
 
         elif item_id == 2:
             self.app.activate()
+            self.app.window.view_stack.set_visible_child_name(
+                "alarms"
+            )
             self.app.window.open_editor()
+
+        elif item_id == 5:
+            self.app.activate()
+            self.app.window.view_stack.set_visible_child_name(
+                "pomodoro"
+            )
+
+        elif item_id == 6:
+            self.app.show_preferences()
 
         elif item_id == 4:
             self.app.quit()
@@ -158,7 +240,7 @@ class TrayMenu:
                 GLib.Variant(
                     "(u(ia{sv}av))",
                     (
-                        1,
+                        self.revision,
                         self.layout(item_id, depth, names)
                     )
                 )
@@ -217,8 +299,9 @@ class TrayMenu:
                     )
 
         elif method == "AboutToShow":
+            changed = self.refresh_next_alarm()
             invocation.return_value(
-                GLib.Variant("(b)", (False,))
+                GLib.Variant("(b)", (changed,))
             )
 
         elif method == "AboutToShowGroup":
