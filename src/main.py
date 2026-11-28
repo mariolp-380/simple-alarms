@@ -50,6 +50,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         header.pack_start(add_button)
 
         menu = Gio.Menu()
+        menu.append("Preferências", "app.preferences")
         menu.append("Sobre o Simple Alarms", "app.about")
         menu.append("Sair", "app.quit")
 
@@ -188,6 +189,8 @@ class AlarmsWindow(Adw.ApplicationWindow):
         warning.add_css_class("dim-label")
         warning.add_css_class("caption")
         content.append(warning)
+        self.background_warning = warning
+        self.update_background_warning()
 
         self.audio = None
         self.last_check = datetime.datetime.now()
@@ -203,6 +206,24 @@ class AlarmsWindow(Adw.ApplicationWindow):
         )
 
         self.connect("close-request", self.on_close)
+
+    def update_background_warning(self):
+        enabled = self.get_application().settings[
+            "run_in_background"
+        ]
+
+        if enabled:
+            message = (
+                "Os alarmes continuam funcionando "
+                "em segundo plano ao fechar a janela."
+            )
+        else:
+            message = (
+                "Fechar a janela encerra o aplicativo "
+                "e interrompe os alarmes."
+            )
+
+        self.background_warning.set_text(message)
 
     def update_clock(self):
         now = datetime.datetime.now()
@@ -571,7 +592,11 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.open_editor()
 
     def on_close(self, _window):
-        self.set_visible(False)
+        app = self.get_application()
+        if app.settings["run_in_background"]:
+            self.set_visible(False)
+        else:
+            app.quit()
         return True
 
     def cleanup(self):
@@ -591,6 +616,8 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
 
 from tray import TrayIcon
+from settings import load_settings, save_settings
+from preferences import PreferencesDialog
 
 
 class SimpleAlarms(Adw.Application):
@@ -599,15 +626,13 @@ class SimpleAlarms(Adw.Application):
         super().__init__(application_id=APP_ID)
         self.window = None
         self.tray = None
+        self.settings = load_settings()
 
     def do_startup(self):
         Adw.Application.do_startup(self)
         self.hold()
 
-        try:
-            self.tray = TrayIcon(self)
-        except GLib.Error as error:
-            print(f"Tray indisponível: {error}")
+        self.update_tray()
 
         css = Gtk.CssProvider()
         css.load_from_data(b"""
@@ -625,6 +650,10 @@ class SimpleAlarms(Adw.Application):
             css,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
+
+        preferences = Gio.SimpleAction.new("preferences", None)
+        preferences.connect("activate", self.show_preferences)
+        self.add_action(preferences)
 
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self.show_about)
@@ -645,6 +674,40 @@ class SimpleAlarms(Adw.Application):
             self.window = AlarmsWindow(self)
 
         self.window.present()
+
+    def update_tray(self):
+        if self.settings["show_tray"]:
+            if self.tray is None:
+                try:
+                    self.tray = TrayIcon(self)
+                except GLib.Error as error:
+                    print(f"Tray indisponível: {error}")
+        elif self.tray is not None:
+            self.tray.close()
+            self.tray = None
+
+    def change_setting(self, key, value):
+        updated = self.settings.copy()
+        updated[key] = bool(value)
+
+        try:
+            save_settings(updated)
+        except OSError as error:
+            print(f"Erro ao salvar preferências: {error}")
+            return False
+
+        self.settings = updated
+        self.update_tray()
+
+        if self.window is not None:
+            self.window.update_background_warning()
+
+        return True
+
+    def show_preferences(self, *_args):
+        self.activate()
+        dialog = PreferencesDialog(self)
+        dialog.present(self.window)
 
     def on_quit(self, *_args):
         self.quit()
