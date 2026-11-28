@@ -101,13 +101,60 @@ class AlarmEditor(Adw.Dialog):
         )
         general.add(self.name)
 
-        self.sound = Adw.SwitchRow(
+        self.sound_ids = [
+            "classic", "rooster", "lion", "silent"
+        ]
+
+        self.preview_audio = None
+
+        self.sound = Adw.ComboRow(
             title="Som do alarme"
         )
-        self.sound.set_active(
-            values.get("sound", True)
+
+        self.sound.set_model(
+            Gtk.StringList.new([
+                "Alarme clássico",
+                "Galo ao amanhecer",
+                "Rugido de leão",
+                "Silencioso"
+            ])
         )
+
+        selected = values.get("sound_id", "classic")
+
+        if not values.get("sound", True):
+            selected = "silent"
+
+        if selected not in self.sound_ids:
+            selected = "classic"
+
+        self.sound.set_selected(
+            self.sound_ids.index(selected)
+        )
+
         general.add(self.sound)
+
+        preview_row = Adw.ActionRow(title="Ouvir som")
+
+        self.preview_button = Gtk.Button.new_from_icon_name(
+            "media-playback-start-symbolic"
+        )
+
+        self.preview_button.set_valign(Gtk.Align.CENTER)
+        self.preview_button.add_css_class("flat")
+        self.preview_button.connect(
+            "clicked", self.preview_sound
+        )
+
+        preview_row.add_suffix(self.preview_button)
+        general.add(preview_row)
+
+        self.sound.connect(
+            "notify::selected", self.sound_changed
+        )
+
+        self.connect("closed", self.stop_preview)
+        self.sound_changed()
 
         content.append(general)
 
@@ -158,6 +205,30 @@ class AlarmEditor(Adw.Dialog):
             delete.connect("clicked", self.delete)
             content.append(delete)
 
+    def stop_preview(self, *_args):
+        if self.preview_audio is not None:
+            self.preview_audio.dispose()
+            self.preview_audio = None
+
+    def sound_changed(self, *_args):
+        self.stop_preview()
+        sound_id = self.sound_ids[self.sound.get_selected()]
+        self.preview_button.set_sensitive(
+            sound_id != "silent"
+        )
+
+    def preview_sound(self, _button):
+        self.stop_preview()
+        sound_id = self.sound_ids[self.sound.get_selected()]
+
+        if sound_id == "silent":
+            return
+
+        from audio import AlarmAudio
+
+        self.preview_audio = AlarmAudio()
+        self.preview_audio.start(sound_id, repeat=False)
+
     def save(self, _button):
         self.hour.update()
         self.minute.update()
@@ -178,7 +249,13 @@ class AlarmEditor(Adw.Dialog):
                 for index, button in enumerate(self.days)
                 if button.get_active()
             ],
-            "sound": self.sound.get_active(),
+            "sound": (
+                self.sound_ids[self.sound.get_selected()]
+                != "silent"
+            ),
+            "sound_id": (
+                self.sound_ids[self.sound.get_selected()]
+            ),
             "enabled": (
                 self.alarm.get("enabled", True)
                 if self.alarm else True

@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.simplealarms.SimpleAlarms</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
 
   <name>Simple Alarms</name>
 
@@ -26,6 +26,16 @@
   </launchable>
 
   <releases>
+    <release version="0.7.0" date="2026-11-27">
+      <description>
+        <p>Individual alarm sounds and audio preview.</p>
+      </description>
+    </release>
+    <release version="0.6.1" date="2026-11-27">
+      <description>
+        <p>Added sound status icons to the alarm list.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-11-27">
       <description>
         <p>Added Pomodoro timers and optimized memory usage

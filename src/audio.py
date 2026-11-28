@@ -13,6 +13,13 @@ DEFAULT_SOUND = (
 )
 
 
+SOUNDS = {
+    "classic": "alarm.wav",
+    "rooster": "rooster.ogg",
+    "lion": "lion.ogg"
+}
+
+
 class AlarmAudio:
 
     def __init__(self):
@@ -27,15 +34,22 @@ class AlarmAudio:
         self.bus.add_signal_watch()
         self.handler = self.bus.connect("message", self.on_message)
 
+        self.repeat = True
         self.active = False
         self.repeat_source = 0
         self.limit_source = 0
 
-    def start(self):
+    def start(self, sound_id="classic", repeat=True):
         self.stop()
 
+        self.repeat = repeat
+
+        sound = DEFAULT_SOUND.parent / SOUNDS.get(
+            sound_id, "alarm.wav"
+        )
+
         self.player.set_property(
-            "uri", DEFAULT_SOUND.as_uri()
+            "uri", sound.as_uri()
         )
         self.player.set_property("volume", 1.0)
 
@@ -58,6 +72,10 @@ class AlarmAudio:
     def on_message(self, _bus, message):
         if message.type == Gst.MessageType.EOS:
             self.player.set_state(Gst.State.NULL)
+
+            if not self.repeat:
+                self.stop()
+                return
 
             if self.active and not self.repeat_source:
                 self.repeat_source = GLib.timeout_add(

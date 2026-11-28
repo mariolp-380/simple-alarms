@@ -15,10 +15,14 @@ modules:
   - name: simple-alarms
     buildsystem: simple
     build-commands:
+      - install -Dm644 LICENSE /app/share/licenses/simple-alarms/LICENSE
       - install -Dm755 simple-alarms /app/bin/simple-alarms
       - install -d /app/share/simple-alarms/src
       - install -m644 src/*.py /app/share/simple-alarms/src/
       - install -Dm644 sounds/alarm.wav /app/share/simple-alarms/sounds/alarm.wav
+      - install -Dm644 sounds/rooster.ogg /app/share/simple-alarms/sounds/rooster.ogg
+      - install -Dm644 sounds/lion.ogg /app/share/simple-alarms/sounds/lion.ogg
+      - install -Dm644 sounds/CREDITS.txt /app/share/simple-alarms/sounds/CREDITS.txt
       - install -Dm644 data/io.github.simplealarms.SimpleAlarms.desktop /app/share/applications/io.github.simplealarms.SimpleAlarms.desktop
       - install -Dm644 data/io.github.simplealarms.SimpleAlarms.svg /app/share/icons/hicolor/scalable/apps/io.github.simplealarms.SimpleAlarms.svg
       - install -Dm644 data/io.github.simplealarms.SimpleAlarms.metainfo.xml /app/share/metainfo/io.github.simplealarms.SimpleAlarms.metainfo.xml
@@ -34,3 +38,5 @@ modules:
         dest: sounds
       - type: file
         path: simple-alarms
+      - type: file
+        path: LICENSE

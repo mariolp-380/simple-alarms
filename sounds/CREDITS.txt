@@ -1,0 +1,22 @@
+Simple Alarms - Audio credits
+
+alarm.wav
+Original sound created for Simple Alarms.
+
+rooster.ogg
+Title: Rooster crowing
+Author: Filo gèn'
+License: CC BY-SA 4.0
+Source:
+https://commons.wikimedia.org/wiki/File:Rooster_crowing.ogg
+License:
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes: filename only.
+
+lion.ogg
+Title: Lion raring-sound1TamilNadu178
+Author: த*உழவன்
+License: Public domain
+Source:
+https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg
+Changes: filename only.

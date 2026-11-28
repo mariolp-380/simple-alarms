@@ -16,7 +16,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 APP_ID = "io.github.simplealarms.SimpleAlarms"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 try:
     locale.setlocale(locale.LC_TIME, "")
@@ -332,14 +332,16 @@ class AlarmsWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
         if alarm.get("sound", True):
-            self.start_audio()
+            self.start_audio(
+                alarm.get("sound_id", "classic")
+            )
 
-    def start_audio(self):
+    def start_audio(self, sound_id="classic"):
         if self.audio is None:
             from audio import AlarmAudio
             self.audio = AlarmAudio()
 
-        self.audio.start()
+        self.audio.start(sound_id)
 
     def stop_audio(self):
         if self.audio is not None:
@@ -468,6 +470,26 @@ class AlarmsWindow(Adw.ApplicationWindow):
                 alarm
             )
 
+            sound_enabled = alarm.get("sound", True)
+
+            sound_icon = Gtk.Image.new_from_icon_name(
+                "audio-volume-high-symbolic"
+                if sound_enabled
+                else "audio-volume-muted-symbolic"
+            )
+
+            sound_icon.set_valign(Gtk.Align.CENTER)
+
+            sound_icon.set_tooltip_text(
+                "Som ativado"
+                if sound_enabled
+                else "Som desativado"
+            )
+
+            if not sound_enabled:
+                sound_icon.add_css_class("dim-label")
+
+            row.add_suffix(sound_icon)
             row.add_suffix(edit)
             row.add_suffix(switch)
 
@@ -612,7 +634,10 @@ class SimpleAlarms(Adw.Application):
             application_name="Simple Alarms",
             application_icon=APP_ID,
             version=VERSION,
-            developer_name="Simple Alarms",
+            developer_name="Mario Pontes",
+            developers=["Mario Pontes"],
+            copyright="© 2026 Mario Pontes",
+            license_type=Gtk.License.GPL_3_0,
             comments="Despertador simples e nativo "
                      "para o GNOME."
         )
