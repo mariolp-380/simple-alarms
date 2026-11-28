@@ -8,3 +8,7 @@ repo/
 # Development build artifacts
 /repo-dev/
 /*.flatpak
+
+# Release candidate build artifacts
+/build-rc090/
+/repo-rc090/
