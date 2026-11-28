@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Mario Pontes
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 
 import datetime
 import locale
@@ -640,6 +643,29 @@ class SimpleAlarms(Adw.Application):
             license_type=Gtk.License.GPL_3_0,
             comments="Despertador simples e nativo "
                      "para o GNOME."
+        )
+
+        dialog.add_acknowledgement_section(
+            "Gravações sonoras",
+            [
+                "Filo gèn' — Rooster crowing (CC BY-SA 4.0)",
+                "த*உழவன் — Lion roar (Public domain)"
+            ]
+        )
+
+        dialog.add_link(
+            "Gravação do galo",
+            "https://commons.wikimedia.org/wiki/File:Rooster_crowing.ogg"
+        )
+
+        dialog.add_link(
+            "Gravação do leão",
+            "https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg"
+        )
+
+        dialog.add_link(
+            "Licença CC BY-SA 4.0",
+            "https://creativecommons.org/licenses/by-sa/4.0/"
         )
 
         dialog.present(self.get_active_window())
