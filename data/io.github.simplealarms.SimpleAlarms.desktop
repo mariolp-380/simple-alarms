@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Simple Alarms
+Comment=Simple alarm clock
+Comment[pt_BR]=Despertador simples
+Exec=simple-alarms
+Icon=io.github.simplealarms.SimpleAlarms
+Terminal=false
+Type=Application
+Categories=Utility;Clock;GTK;
+Keywords=alarm;clock;time;snooze;
+Keywords[pt_BR]=alarme;relógio;despertador;soneca;
+StartupNotify=true

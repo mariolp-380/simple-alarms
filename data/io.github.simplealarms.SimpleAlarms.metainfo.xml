@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.simplealarms.SimpleAlarms</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+
+  <name>Simple Alarms</name>
+
+  <summary>Simple native alarm clock</summary>
+  <summary xml:lang="pt_BR">Despertador simples e nativo</summary>
+
+  <description>
+    <p>A lightweight alarm clock built with GTK4,
+    Libadwaita and GStreamer.</p>
+    <p>Create recurring alarms, enable or disable
+    them individually and snooze for one, five
+    or ten minutes.</p>
+    <p>The application must remain open for alarms
+    to work.</p>
+  </description>
+
+  <launchable type="desktop-id">
+    io.github.simplealarms.SimpleAlarms.desktop
+  </launchable>
+
+  <releases>
+    <release version="0.5.0" date="2026-11-27"/>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+</component>

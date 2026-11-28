@@ -1,0 +1,36 @@
+app-id: io.github.simplealarms.SimpleAlarms
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: simple-alarms
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+
+modules:
+  - name: simple-alarms
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 simple-alarms /app/bin/simple-alarms
+      - install -d /app/share/simple-alarms/src
+      - install -m644 src/*.py /app/share/simple-alarms/src/
+      - install -Dm644 sounds/alarm.wav /app/share/simple-alarms/sounds/alarm.wav
+      - install -Dm644 data/io.github.simplealarms.SimpleAlarms.desktop /app/share/applications/io.github.simplealarms.SimpleAlarms.desktop
+      - install -Dm644 data/io.github.simplealarms.SimpleAlarms.svg /app/share/icons/hicolor/scalable/apps/io.github.simplealarms.SimpleAlarms.svg
+      - install -Dm644 data/io.github.simplealarms.SimpleAlarms.metainfo.xml /app/share/metainfo/io.github.simplealarms.SimpleAlarms.metainfo.xml
+    sources:
+      - type: dir
+        path: src
+        dest: src
+      - type: dir
+        path: data
+        dest: data
+      - type: dir
+        path: sounds
+        dest: sounds
+      - type: file
+        path: simple-alarms
