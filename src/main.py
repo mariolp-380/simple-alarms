@@ -628,7 +628,19 @@ from preferences import PreferencesDialog
 class SimpleAlarms(Adw.Application):
 
     def __init__(self):
-        super().__init__(application_id=APP_ID)
+        super().__init__(
+            application_id=APP_ID,
+            flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE
+        )
+
+        self.add_main_option(
+            "autostart",
+            0,
+            GLib.OptionFlags.NONE,
+            GLib.OptionArg.NONE,
+            "Inicialização automática",
+            None
+        )
         self.window = None
         self.tray = None
         self.settings = load_settings()
@@ -673,6 +685,24 @@ class SimpleAlarms(Adw.Application):
         self.set_accels_for_action(
             "app.quit", ["<Control>q"]
         )
+
+    def do_command_line(self, command_line):
+        options = command_line.get_options_dict()
+
+        automatic = options.contains("autostart")
+
+        if (
+            automatic
+            and not command_line.get_is_remote()
+            and self.settings["start_hidden"]
+            and self.settings["run_in_background"]
+        ):
+            if self.window is None:
+                self.window = AlarmsWindow(self)
+        else:
+            self.activate()
+
+        return 0
 
     def do_activate(self):
         if self.window is None:

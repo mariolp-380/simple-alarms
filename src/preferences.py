@@ -3,6 +3,8 @@
 
 from gi.repository import Adw
 
+from background import request_autostart
+
 
 class PreferencesDialog(Adw.PreferencesDialog):
 
@@ -10,6 +12,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
         super().__init__()
 
         self.app = app
+        self.rows = {}
+        self.updating = False
+
         self.set_title("Preferências")
 
         page = Adw.PreferencesPage(
@@ -40,8 +45,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         )
 
         startup = Adw.PreferencesGroup(
-            title="Inicialização",
-            description="Disponível em uma próxima etapa."
+            title="Inicialização"
         )
 
         page.add(startup)
@@ -50,21 +54,20 @@ class PreferencesDialog(Adw.PreferencesDialog):
             startup,
             "autostart",
             "Iniciar automaticamente",
-            "Executar ao entrar na sessão.",
-            available=False
+            "Executar ao entrar na sessão do sistema."
         )
 
         self.add_switch(
             startup,
             "start_hidden",
             "Iniciar em segundo plano",
-            "Não abrir a janela na inicialização automática.",
-            available=False
+            "Não abrir a janela na inicialização automática."
         )
 
+        self.refresh_controls()
+
     def add_switch(
-        self, group, key, title, subtitle,
-        available=True
+        self, group, key, title, subtitle
     ):
         row = Adw.SwitchRow(
             title=title,
@@ -72,7 +75,6 @@ class PreferencesDialog(Adw.PreferencesDialog):
         )
 
         row.set_active(self.app.settings[key])
-        row.set_sensitive(available)
 
         row.connect(
             "notify::active",
@@ -80,10 +82,62 @@ class PreferencesDialog(Adw.PreferencesDialog):
             key
         )
 
+        self.rows[key] = row
         group.add(row)
 
+    def refresh_controls(self):
+        self.rows["start_hidden"].set_sensitive(
+            self.app.settings["autostart"]
+            and self.app.settings["run_in_background"]
+        )
+
+    def restore(self, key):
+        self.updating = True
+
+        try:
+            self.rows[key].set_active(
+                self.app.settings[key]
+            )
+        finally:
+            self.updating = False
+
+        self.refresh_controls()
+
     def on_changed(self, row, _param, key):
-        if not self.app.change_setting(
-            key, row.get_active()
-        ):
-            row.set_active(self.app.settings[key])
+        if self.updating:
+            return
+
+        value = row.get_active()
+
+        if key == "autostart":
+            row.set_sensitive(False)
+
+            def completed(success, message):
+                if success:
+                    if not self.app.change_setting(key, value):
+                        self.restore(key)
+
+                        self.add_toast(
+                            Adw.Toast.new(
+                                "Não foi possível salvar a preferência."
+                            )
+                        )
+                else:
+                    self.restore(key)
+
+                    self.add_toast(
+                        Adw.Toast.new(
+                            message or "Autorização não concedida."
+                        )
+                    )
+
+                row.set_sensitive(True)
+                self.refresh_controls()
+
+            request_autostart(value, completed)
+            return
+
+        if not self.app.change_setting(key, value):
+            self.restore(key)
+
+        self.refresh_controls()
