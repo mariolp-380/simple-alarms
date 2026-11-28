@@ -18,8 +18,12 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Gtk, Adw, Gio, GLib
 
+from calendar_view import CalendarView
+from colors import alarm_color
+from scheduler import alarm_date
+
 APP_ID = "io.github.mariolp_380.SimpleAlarms"
-VERSION = "0.8.0-dev"
+VERSION = "0.9.0-dev"
 
 try:
     locale.setlocale(locale.LC_TIME, "")
@@ -33,7 +37,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
         super().__init__(application=application)
 
         self.set_title("Simple Alarms")
-        self.set_default_size(440, 580)
+        self.set_default_size(480, 680)
 
         toolbar = Adw.ToolbarView()
         self.set_content(toolbar)
@@ -70,6 +74,34 @@ class AlarmsWindow(Adw.ApplicationWindow):
             "alarm-symbolic"
         )
 
+        # Calendário de alarmes.
+        self.calendar_view = CalendarView(
+            get_alarms=lambda: getattr(self, "alarms", []),
+            on_edit=self.open_editor,
+            on_add=lambda date: self.open_editor(
+                selected_date=date
+            )
+        )
+
+        calendar_scroll = Gtk.ScrolledWindow()
+        calendar_scroll.set_policy(
+            Gtk.PolicyType.NEVER,
+            Gtk.PolicyType.AUTOMATIC
+        )
+
+        calendar_clamp = Adw.Clamp()
+        calendar_clamp.set_maximum_size(560)
+        calendar_clamp.set_child(self.calendar_view)
+
+        calendar_scroll.set_child(calendar_clamp)
+
+        self.view_stack.add_titled_with_icon(
+            calendar_scroll,
+            "calendar",
+            "Calendário",
+            "x-office-calendar-symbolic"
+        )
+
         self.pomodoro = Pomodoro(
             self.on_pomodoro_finished
         )
@@ -93,7 +125,7 @@ class AlarmsWindow(Adw.ApplicationWindow):
             "notify::visible-child-name",
             lambda *_: add_button.set_visible(
                 self.view_stack.get_visible_child_name()
-                == "alarms"
+                in ("alarms", "calendar")
             )
         )
 
@@ -444,6 +476,9 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
         self.alarm_rows.clear()
 
+        if hasattr(self, "calendar_view"):
+            self.calendar_view.refresh()
+
         self.empty_page.set_visible(not self.alarms)
         self.alarm_group.set_visible(bool(self.alarms))
 
@@ -466,7 +501,12 @@ class AlarmsWindow(Adw.ApplicationWindow):
             if len(days) == 7:
                 repeat = "Todos os dias"
             elif not days:
-                repeat = "Alarme único"
+                date = alarm_date(alarm)
+
+                if date is not None:
+                    repeat = date.strftime("%d/%m/%Y")
+                else:
+                    repeat = "Alarme único"
             else:
                 repeat = ", ".join(
                     day_names[d] for d in days
@@ -478,6 +518,16 @@ class AlarmsWindow(Adw.ApplicationWindow):
             )
             row.set_use_markup(False)
             row.add_css_class("alarm-row")
+
+            dot = Gtk.Label()
+            color = alarm_color(alarm)
+
+            dot.set_markup(
+                f'<span foreground="{color}" '
+                f'size="large">●</span>'
+            )
+
+            row.add_prefix(dot)
 
             edit = Gtk.Button.new_from_icon_name(
                 "document-edit-symbolic"
@@ -556,8 +606,8 @@ class AlarmsWindow(Adw.ApplicationWindow):
             for a in self.alarms
         ]
 
-        if not self.persist(updated):
-            GLib.idle_add(self.refresh_alarms)
+        self.persist(updated)
+        GLib.idle_add(self.refresh_alarms)
 
     def save_alarm(self, alarm):
         updated = [
@@ -585,16 +635,22 @@ class AlarmsWindow(Adw.ApplicationWindow):
         self.refresh_alarms()
         return True
 
-    def open_editor(self, alarm=None):
+    def open_editor(self, alarm=None, selected_date=None):
         editor = AlarmEditor(
             alarm,
             self.save_alarm,
-            self.delete_alarm
+            self.delete_alarm,
+            selected_date=selected_date
         )
         editor.present(self)
 
     def on_add_alarm(self, _button):
-        self.open_editor()
+        if self.view_stack.get_visible_child_name() == "calendar":
+            self.open_editor(
+                selected_date=self.calendar_view.selected_date
+            )
+        else:
+            self.open_editor()
 
     def on_close(self, _window):
         app = self.get_application()
