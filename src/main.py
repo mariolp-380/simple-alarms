@@ -590,15 +590,24 @@ class AlarmsWindow(Adw.ApplicationWindow):
 
 
 
+from tray import TrayIcon
+
+
 class SimpleAlarms(Adw.Application):
 
     def __init__(self):
         super().__init__(application_id=APP_ID)
         self.window = None
+        self.tray = None
 
     def do_startup(self):
         Adw.Application.do_startup(self)
         self.hold()
+
+        try:
+            self.tray = TrayIcon(self)
+        except GLib.Error as error:
+            print(f"Tray indisponível: {error}")
 
         css = Gtk.CssProvider()
         css.load_from_data(b"""
@@ -641,6 +650,10 @@ class SimpleAlarms(Adw.Application):
         self.quit()
 
     def do_shutdown(self):
+        if self.tray is not None:
+            self.tray.close()
+            self.tray = None
+
         if self.window is not None:
             self.window.cleanup()
 

@@ -4,3 +4,7 @@ __pycache__/
 build-dir/
 repo/
 *.flatpak
+
+# Development build artifacts
+/repo-dev/
+/*.flatpak

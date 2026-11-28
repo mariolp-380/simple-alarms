@@ -5,6 +5,7 @@ sdk: org.gnome.Sdk
 command: simple-alarms
 
 finish-args:
+  - --talk-name=org.kde.StatusNotifierWatcher
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
